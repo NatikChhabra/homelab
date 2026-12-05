@@ -574,7 +574,7 @@ else
     # Freshness, not mere presence (2026-11-01): with 14-day retention a backup
     # that stopped a week ago still "had an archive". navidrome_data added: it
     # holds Navidrome's real DB, its own /data/backup copies and plugin stores.
-    for must in sonarr_config jellyfin_config bind-Vaultwarden immich_immich-db bind-Immich bind-AdGuard bind-Navidrome bind-Sync bind-Actual bind-Octo navidrome_data; do
+    for must in sonarr_config jellyfin_config bind-Vaultwarden immich_immich-db bind-Immich bind-AdGuard bind-Navidrome bind-Sync bind-Octo navidrome_data; do
       _newest=$(ls -t "$BK_DIR"/${must}_*.tar.gz 2>/dev/null | head -1)
       if [ -z "$_newest" ]; then
         fail "NO backup for $must - irreplaceable data is unprotected"
@@ -730,9 +730,9 @@ sec "15. Non-media stacks"
 # container_name lines in Stacks/ so a rename cannot desynchronise it silently
 # again.
 OTHER_CONTAINERS="adguardhome immich-immich-server-1 immich-database-1 immich-redis-1 \
-immich-immich-machine-learning-1 vaultwardem-vaultwarden-1 vikunja-vikunja-1 \
+immich-immich-machine-learning-1 vaultwardem-vaultwarden-1 donetick \
 filebrowser-filebrowser-1 homarr-homarr-1 uptime-kuma-uptime-kuma-1 portainer \
-glances navidrome actual octo slskd yt-dlp-shim"
+glances navidrome octo slskd yt-dlp-shim lastfm-shim paperless paperless-redis homelable homelable-backend webdav"
 for c in $OTHER_CONTAINERS; do
   st=$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null)
   if [ "$st" != "running" ]; then
@@ -753,11 +753,10 @@ done
 check_port 3080  adguard-ui  "200 302"
 check_port 2283  immich      "200 302"
 check_port 8222  vaultwarden "200 302"
-check_port 3456  vikunja     "200 302"
+check_port 2021  donetick    "200 302"
 check_port 8095  filebrowser "200 302"
 check_port 61208 glances     "200 302"
 check_port 4533  navidrome   "200 302"
-check_port 5006  actual      "200 302"
 check_port 5274  octo        "200 302"
 
 # Portainer is HTTPS-only with a self-signed cert, so check_port's plain HTTP
@@ -787,13 +786,6 @@ if [ -x "$TS_EXE" ]; then
   esac
 else
   warn "cannot run $TS_EXE - the Vaultwarden HTTPS mapping on the tailnet is unverified"
-fi
-# Actual Budget (2026-11-02) needs HTTPS too; same failure shape on :5006.
-if [ -x "$TS_EXE" ]; then
-  case "$(ts_port 5006)" in
-    *:5006) ok "tailscale serve maps 5006 -> actual" ;;
-    *)      fail "tailscale serve has no 5006 -> 127.0.0.1:5006 mapping - Actual Budget unreachable from phone/PC (re-run: tailscale serve --bg --https=5006 http://127.0.0.1:5006)" ;;
-  esac
 fi
 
 # ---------------------------------------------------------------------------
@@ -1233,12 +1225,12 @@ if [ -n "$_pmin" ] && [ $(( _pmin )) -gt 16 ]; then warn "CPU minimum state on A
 else ok "CPU minimum state on AC: $(( ${_pmin:-5} ))%"; fi
 _kx=$("/c/Program Files/Tailscale/tailscale.exe" status --json 2>/dev/null | python -c "import sys,json,datetime as d;e=json.load(sys.stdin)['Self'].get('KeyExpiry');print(int((d.datetime.fromisoformat(e.replace('Z','+00:00'))-d.datetime.now(d.timezone.utc)).days) if e else 'never')" 2>/dev/null)
 case "$_kx" in never) ok "Tailscale key expiry disabled" ;; ''|*[!0-9-]*) warn "could not read Tailscale key expiry" ;; *) if [ "$_kx" -lt 30 ]; then fail "Tailscale node key expires in $_kx days - disable key expiry in the admin console or remote access dies"; else warn "Tailscale node key expires in $_kx days (disable key expiry in the admin console)"; fi ;; esac
-# 2026-11-03 audit: D:\Media is excluded from Defender (scanning video over the flaky USB bridge
+# 2026-11-03 audit: E:\Media is excluded from Defender (scanning video over the flaky USB bridge
 # is too heavy), so nothing scans torrent payloads. A media tree never needs executables, scripts
 # or archives: any that appear are flagged here with their paths so they can be scanned by hand.
-_mx=$(find /d/Media/torrents /d/Media/library /d/Media/music -type f \( -iname '*.exe' -o -iname '*.scr' -o -iname '*.bat' -o -iname '*.cmd' -o -iname '*.lnk' -o -iname '*.vbs' -o -iname '*.js' -o -iname '*.ps1' -o -iname '*.msi' -o -iname '*.com' -o -iname '*.zip' -o -iname '*.rar' -o -iname '*.7z' -o -iname '*.iso' -o -iname '*.dll' -o -iname '*.hta' -o -iname '*.jar' \) 2>/dev/null)
-if [ -z "$_mx" ]; then ok "no executables, scripts or archives in D:\Media (Defender excludes that tree)"
-else warn "$(printf '%s\n' "$_mx" | wc -l) executable/script/archive file(s) in D:\Media, which Defender skips - scan: $(printf '%s\n' "$_mx" | head -3 | tr '\n' ' ')"; fi
+_mx=$(find /e/Media/torrents /e/Media/library /c/Media/music -type f \( -iname '*.exe' -o -iname '*.scr' -o -iname '*.bat' -o -iname '*.cmd' -o -iname '*.lnk' -o -iname '*.vbs' -o -iname '*.js' -o -iname '*.ps1' -o -iname '*.msi' -o -iname '*.com' -o -iname '*.zip' -o -iname '*.rar' -o -iname '*.7z' -o -iname '*.iso' -o -iname '*.dll' -o -iname '*.hta' -o -iname '*.jar' \) 2>/dev/null)
+if [ -z "$_mx" ]; then ok "no executables, scripts or archives in E:\Media (Defender excludes that tree)"
+else warn "$(printf '%s\n' "$_mx" | wc -l) executable/script/archive file(s) in E:\Media, which Defender skips - scan: $(printf '%s\n' "$_mx" | head -3 | tr '\n' ' ')"; fi
 
 _emit "============================================================"
 # run-job.ps1 scrapes the last line matching SUMMARY for its status text and

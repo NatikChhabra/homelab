@@ -13,7 +13,7 @@ import json, os, re, shutil, sys, tempfile, time, unicodedata, urllib.parse, url
 from mutagen.mp4 import MP4
 
 sys.stdout.reconfigure(encoding='utf-8')
-MUSIC = r'D:\Media\music'
+MUSIC = r'C:\Media\music'
 APPLY = '--apply' in sys.argv
 
 def norm(s):

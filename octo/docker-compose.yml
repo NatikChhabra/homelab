@@ -399,10 +399,28 @@ services:
       # change. Bind-mounted to host so values survive `docker compose up`. The
       # update helper watches its update/ folder.
       - ${OCTO_CONFIG_DIR:-./octo-config}:/app/config
+      # Trust lastfm-shim's local CA (system roots + ours), see lastfm-shim below.
+      - ./lastfm-shim/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
     # Not octo-sonic: Octo runs without it, and waits for it on its own.
     depends_on:
       - yt-dlp-shim
       - slskd
+      - lastfm-shim
+
+  # Last.fm now needs Pro for API keys. This answers Octo's outside-search calls to
+  # ws.audioscrobbler.com from Deezer instead (no key). Remove it + the bundle mount to undo.
+  lastfm-shim:
+    image: python:3.12-alpine
+    container_name: lastfm-shim
+    command: python /app/shim.py
+    volumes:
+      - ./lastfm-shim/shim.py:/app/shim.py:ro
+      - ./lastfm-shim/server.crt:/certs/server.crt:ro
+      - ./lastfm-shim/server.key:/certs/server.key:ro
+    networks:
+      default:
+        aliases: [ws.audioscrobbler.com]
+    restart: unless-stopped
 
   # Wraps yt-dlp behind /search and /stream HTTP endpoints. Isolating the binary
   # in its own container keeps its process-management quirks from wedging

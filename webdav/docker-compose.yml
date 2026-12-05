@@ -1,0 +1,11 @@
+# WebDAV view of the File Browser folder (2026-12-06), for phone file apps (Material Files, CX File Explorer).
+# Same files as File Browser, nothing copied. Login in .env (same password as Homelable).
+services:
+  webdav:
+    image: rclone/rclone:latest
+    container_name: webdav
+    restart: unless-stopped
+    command: serve webdav /data --addr :8080 --user ${WEBDAV_USER} --pass ${WEBDAV_PASS}
+    ports: ["8097:8080"]
+    volumes: ["C:/ServerData/Sync:/data"]
+    mem_limit: 128m

@@ -26,7 +26,7 @@
 
 $ErrorActionPreference = 'Stop'
 $LogFile   = 'C:\ServerData\Stacks\mount-watchdog.log'
-$HostPath  = 'D:\Media\library'
+$HostPath  = 'E:\Media\library'
 
 # Every docker call goes through here with a hard timeout (2026-11-10). On
 # 2026-11-10 the engine hung (API 500s); untimed `docker inspect` calls blocked
@@ -279,7 +279,7 @@ if (-not (Test-Path $HostPath)) {
         Write-EventLog -LogName Application -Source 'ServerDataJobs' -EntryType Error -EventId 1010 `
             -Message "mount-watchdog: D: media drive missing on the host. Physical problem - Docker restart skipped."
     } catch {}
-    Send-Heartbeat -State 'down' -Message 'D: missing on the HOST - physical problem, check cable/enclosure'
+    Send-Heartbeat -State 'down' -Message 'E: (media drive) missing on the HOST - physical problem, check cable/enclosure'
     exit 2
 }
 

@@ -33,7 +33,7 @@ services:
       - default
       - filebrowser_default
       - immich_default
-      - vikunja_default
+      - donetick_default
       - vaultwarden_default
       - streaming_default
       - server-room_default
@@ -46,7 +46,6 @@ services:
       - portainer_default
       - navidrome_default
       - octo_default     # 2026-11-02
-      - actual_default   # 2026-11-02, Actual Budget tile ping
 
 volumes:
   homarr_data:
@@ -57,7 +56,7 @@ networks:
     external: true
   immich_default:
     external: true
-  vikunja_default:
+  donetick_default:
     external: true
   vaultwarden_default:
     external: true
@@ -72,8 +71,6 @@ networks:
   portainer_default:
     external: true
   navidrome_default:
-    external: true
-  actual_default:
     external: true
   octo_default:
     external: true

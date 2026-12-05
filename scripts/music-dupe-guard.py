@@ -16,7 +16,7 @@
 # DRY_RUN=1 reports only. Run through scripts/run-py.sh (secrets.env loaded).
 import hashlib, json, os, re, secrets, shutil, sys, time, unicodedata, urllib.parse, urllib.request, http.cookiejar
 
-MUSIC = r'D:\Media\music'
+MUSIC = r'C:\Media\music'
 TRASH = os.path.join(MUSIC, '.octo-trash', 'dupe-guard', time.strftime('%Y-%m-%d'))
 HISTORY = r'C:\ServerData\Octo\config\downloads-history.json'
 # Surnames shared by many different artists: a match on one of these alone is not
