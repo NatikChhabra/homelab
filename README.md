@@ -12,6 +12,10 @@ real setup, so paths, IPs and ports below are mine — see **Getting started**
 for what to change before any of this runs on your own hardware. Licensed MIT
 (see `LICENSE`): copy whatever is useful.
 
+![Live infrastructure map: network strip, the server with every stack and its status, scheduled jobs, storage and safety panels](docs/homelab-map.png)
+
+*The live map (Homelable), rebuilt from `homelable/build-map.py`. Every service has a live status check; personal addresses are swapped for generic labels in this public render.*
+
 **Why look at this repo:**
 - A worked example of a multi-service Docker Compose homelab: the *arr stack,
   Jellyfin, Immich, Paperless-ngx, Vaultwarden, Uptime Kuma, Homarr, wired together
