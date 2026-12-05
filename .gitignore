@@ -78,3 +78,6 @@ archive/
 # Generated every night by update-audit.sh (a list of pending pulls); tracking it left the
 # tree dirty after every run. Its generator is tracked; the output is not (2026-11-03).
 update-audit-staged.sh
+
+# --- docs: public, scrubbed images for the README ------------------------
+!docs/*.png

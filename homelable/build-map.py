@@ -7,7 +7,7 @@ import json, os, urllib.request
 
 B = "http://localhost:3002/api/v1"
 # Personal values (password, addresses, names) live in map-local.json next to this file; git ignores it.
-LOCAL = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "map-local.json"), encoding="utf-8"))
+LOCAL = json.load(open(os.environ.get("MAP_LOCAL") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "map-local.json"), encoding="utf-8"))
 PW = LOCAL["password"]
 
 def call(m, p, b=None, tok=None):
@@ -62,7 +62,7 @@ edge(T["rt"], srv, type="ethernet", label="LAN", animated="flow", source_handle=
 edge(T["ts"], srv, type="virtual", label="tailnet", animated="snake", source_handle="bottom", target_handle="top-t")
 
 GROUPS = [
-    ("Media", [("Jellyfin", 8096), ("Jellyseerr", 5055), ("Sonarr", 8989), ("Radarr", 7878), ("Prowlarr", 9696), ("Bazarr", 6767), ("qBittorrent", 8080), ("FlareSolverr", 8191), ("WARP tunnel", "proxy past ISP blocks")]),
+    ("Media", [("Jellyfin", 8096), ("Jellyseerr", 5055), ("Sonarr", 8989), ("Radarr", 7878), ("Prowlarr", 9696), ("Bazarr", 6767), ("qBittorrent", 8080), ("FlareSolverr", "internal · Cloudflare solver"), ("WARP tunnel", "outbound proxy")]),
     ("Music", [("Navidrome", 4533), ("Octo", 5274), ("slskd", 5030), ("Last.fm stand-in", "search via Apple"), ("yt-dlp shim", "YouTube helper")]),
     ("Photos & docs", [("Immich", 2283), ("Immich ML", "face + smart search"), ("Immich database", "Postgres + Redis"), ("Paperless", 8010), ("Paperless Redis", "task queue"), ("File Browser", 8095), ("WebDAV · phone files", 8097)]),
     ("Personal", [("Vaultwarden", 8222), ("Donetick", 2021)]),
