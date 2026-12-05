@@ -1,0 +1,31 @@
+# Paperless-ngx: drop scans/PDFs into C:\ServerData\Paperless\consume (or upload in the web UI at :8010).
+# SQLite (no Postgres) keeps it light; data + documents live in C:\ServerData\Paperless (nightly backup).
+services:
+  broker:
+    image: redis:7-alpine
+    container_name: paperless-redis
+    restart: unless-stopped
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless
+    restart: unless-stopped
+    depends_on: [broker]
+    ports: ["8010:8000"]
+    volumes:
+      - C:/ServerData/Paperless/data:/usr/src/paperless/data
+      - C:/ServerData/Paperless/media:/usr/src/paperless/media
+      - C:/ServerData/Paperless/export:/usr/src/paperless/export
+      - C:/ServerData/Paperless/consume:/usr/src/paperless/consume
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
+      PAPERLESS_TIME_ZONE: Asia/Kolkata
+      PAPERLESS_OCR_LANGUAGE: eng
+      PAPERLESS_CONSUMER_POLLING: 60          # Windows bind mounts don't send file events
+      PAPERLESS_TASK_WORKERS: 1               # light on RAM
+      PAPERLESS_CONSUMER_RECURSIVE: "true"
+      PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: "true"
+      PAPERLESS_THREADS_PER_WORKER: 2
+      PAPERLESS_WEBSERVER_WORKERS: 1
+      PAPERLESS_ALLOWED_HOSTS: "*"
+    mem_limit: 1500m

@@ -14,8 +14,17 @@ for what to change before any of this runs on your own hardware. Licensed MIT
 
 **Why look at this repo:**
 - A worked example of a multi-service Docker Compose homelab: the *arr stack,
-  Jellyfin, Immich, Vikunja, Vaultwarden, Uptime Kuma, Homarr, wired together
+  Jellyfin, Immich, Paperless-ngx, Vaultwarden, Uptime Kuma, Homarr, wired together
   with per-stack networks and cross-stack status checks.
+- Infrastructure-as-code for the *diagram* too: `homelable/build-map.py` rebuilds a
+  live, status-checked topology map (Homelable) from one script, laid out on a grid
+  for a 1080p wall screen.
+- A drop-in API stand-in (`octo/lastfm-shim`) that answers a dependency's calls to a
+  third-party API after that API went paywalled: private CA, Docker network alias,
+  zero changes to the upstream image.
+- Event-free automation glue: an hourly-to-15-min photo sorter driving Immich's CLIP
+  search through its API, and a three-window control-room rotator for the server's
+  own screen.
 - An allowlist `.gitignore` + pre-commit secret scanner (`.githooks/pre-commit`)
   for a repo that mixes real infrastructure config with public visibility.
 - A read-only health-audit script (`server-audit.sh`) that encodes real past
@@ -34,15 +43,17 @@ for what to change before any of this runs on your own hardware. Licensed MIT
 | `homarr` | homarr | Dashboard and single entry point to everything else. |
 | `uptime-kuma` | uptime-kuma | Uptime monitoring, including push monitors for the scheduled jobs. |
 | `vaultwarden` | vaultwarden | Password manager. |
-| `vikunja` | vikunja | Task manager. |
+| `donetick` | donetick | Tasks and repeating reminders with a phone app (replaced Vikunja 2026-12-05). |
 | `filebrowser` | filebrowser | Web access to a personal file-sync directory. |
+| `webdav` | rclone serve webdav | The same directory over WebDAV for native phone file managers (2026-12-06). |
+| `paperless` | paperless-ngx, redis | Document archive with OCR; sub-folders become tags (2026-12-05). |
+| `homelable` | backend, frontend | Live infrastructure map, rebuilt from `build-map.py`; shown on the server's own screen (2026-12-05). |
 | `server-room` | glances | Host metrics. |
 | `immich` | immich-server, machine-learning, postgres, valkey | Photo library. |
 | `portainer` | portainer | Container management UI. |
 | `navidrome` | navidrome | Self-hosted music streaming (Subsonic API). |
 | *(retired)* explo | — | Replaced 2026-11-02 by `scripts/lb-discovery.py`: ListenBrainz Weekly Exploration is handed to Octo, which downloads it FLAC-first. |
-| `actual` | actual | Actual Budget, local-first personal budgeting (added 2026-11-02). |
-| `octo` | octo, yt-dlp-shim, slskd | Spotify-style search and download in front of Navidrome: outside songs in Feishin search, play streams from YouTube, a heart downloads (Soulseek FLAC, YouTube fallback) with tags, cover and synced lyrics (added 2026-11-02). Upstream compose verbatim + local `docker-compose.override.yml`. |
+| `octo` | octo, yt-dlp-shim, slskd, lastfm-shim | Spotify-style search and download in front of Navidrome: outside songs in Feishin search, play streams from YouTube, a heart downloads (Soulseek FLAC, YouTube fallback) with tags, cover and synced lyrics (added 2026-11-02). Upstream compose verbatim + local `docker-compose.override.yml`. `lastfm-shim` answers Octo's Last.fm search calls from Apple's free search API since Last.fm made API keys Pro-only (2026-12). |
 
 Immich and Portainer were brought into this tree on 2026-07-28. Immich's compose
 file had been living in a Docker Desktop AI-agent scratch directory that Docker
@@ -50,6 +61,7 @@ is free to delete, and Portainer had no compose file at all — it existed only 
 a running container created by hand. Every running container is now defined by a
 file here, and the audit warns if one is not.
 
+Retired and archived under `archive/` with a final backup: Vikunja and Actual Budget (2026-12-05).
 Traccar no longer runs; its data folder was moved to Backups/retired-apps-2026-11-03 with the other retired apps (2026-11-03).
 
 ## Ports
@@ -62,23 +74,30 @@ fails to bind.
  2283  immich             6767  bazarr (login)      8095  filebrowser
  3001  uptime-kuma        6881  qbittorrent (p2p)   8096  jellyfin
  3080  adguard (web UI)                       8989  sonarr
- 3456  vikunja            7575  homarr              9443  portainer
+ 2021  donetick           7575  homarr              9443  portainer
  4533  navidrome          7878  radarr              9696  prowlarr
+ 3002  homelable          8010  paperless           8097  webdav
  5274  octo (Subsonic)   50300  slskd (Soulseek peer)
                                                    61208  glances
  host-only: 8222 vaultwarden (Tailscale serve HTTPS :443),
-            5006 actual budget (Tailscale serve HTTPS :5006), 5030 slskd web UI
+            5030 slskd web UI
  no host port: flaresolverr (Prowlarr uses http://flaresolverr:8191)
  removed: JARVIS stack (2026-10-25); maintainerr, cleanuparr (2026-11-01)
 ```
 
 ## Storage layout
 
-Two physical disks, on purpose.
+Three physical disks, each with one job (re-laid out 2026-12-05 when a powered
+two-bay enclosure replaced a flaky USB bridge).
 
-- **C:** (NVMe SSD) — application databases and config only. Fast, small.
-- **D:** (450 GB HDD) — the media library, the torrent download and staging
-  area, and the recycle bin. Also the nightly backup archives.
+- **C:** (NVMe SSD) — application databases, config, the music library and
+  Immich photos. Music lives here so FLAC seeking is instant.
+- **E:** (1 TB HDD) — the media library, the torrent download and staging area,
+  and the recycle bin.
+- **D:** (500 GB HDD) — nightly backup archives only, 14-day retention.
+
+Disk idle spin-down, USB selective suspend and search indexing are off for the
+external disks; spin-down on wake was the main cause of past mount drops.
 
 The library and the torrent staging directory **must** stay on the same
 filesystem. If they are split, hardlinking breaks and every import silently
@@ -133,7 +152,7 @@ jobs, `docker-pull.sh`) and it's a standard Compose tree.
 2. `git config core.hooksPath .githooks` — enables the pre-commit scan that
    blocks committing a credential. See **Secrets** above for why this exists.
 3. For each stack that ships a `.env.example` (currently `homarr/`, `immich/`,
-   `vikunja/`), copy it to `.env` in that directory and fill in real values.
+   `paperless/`, `donetick/`, `webdav/`), copy it to `.env` in that directory and fill in real values.
 4. Create `secrets.env` in the repo root for the automation scripts (API keys,
    Uptime Kuma push tokens, qBittorrent credentials — grep the scripts for
    `SECRETS_FILE` / `$Secrets[` to see every key they expect). Nothing in this
@@ -167,7 +186,8 @@ as failed. Mount Watchdog also flags any run-job job that has gone stale.
 | Daily Backup (run-job) | daily 04:00 | Archives volumes and bind mounts to D:\Backups, 14-day retention. |
 | Update Audit (run-job) | daily 04:30 | Compares image digests with the registries and stages updates. |
 | LB Discovery (run-job) | daily 06:30 | Sends ListenBrainz Weekly Exploration to Octo once LB has generated one. |
-| Weekly Audit (run-job) | Sun 05:00 | Full read-only health audit (`server-audit-report.txt`). |
+| Photo Autosort | every 15 min | Sorts new pictures in the sync folder by source, then files every album-less Immich asset (screenshot/WhatsApp rules, then CLIP smart-search ranking) and retries ones parked in Camera. |
+| Weekly Audit (run-job) | daily 05:00 | Full read-only health audit (`server-audit-report.txt`); daily since 2026-12-05. |
 | Orphan Cleanup (run-job) | Sun 05:30 | Removes leftovers from removed downloads. |
 | Boot Check | at logon (+10 min) | Runs the full audit after a reboot and copies the result to Sync (viewable at :8095). |
 | Keep Awake | at logon (runs continuously) | Stops Modern Standby from sleeping the server. |
@@ -221,6 +241,19 @@ most:
   2026-10-25; the lesson stands: liveness probes hit unauthenticated endpoints,
   and a stored token is checked separately, because a revoked token has no other symptom.)
 
+## The infrastructure map
+
+`homelable/build-map.py` is the single source of truth for the topology map. It
+deletes and redraws every node through Homelable's REST API on a fixed grid sized
+for a 1920x1080 live view: a network strip across the top, the server box with one
+equal-height column per stack, and mirrored side panels (scheduled jobs / security,
+outside services / data safety). Personal values (addresses, hostnames, the login)
+come from an untracked `map-local.json`, so the script itself is safe to publish.
+Every service node carries a TCP check, so the map doubles as a live status board.
+
+Close any open Homelable editor tab before running it: the editor autosaves its
+in-memory canvas and will overwrite the rebuilt map.
+
 ## The voice assistant (removed)
 
 The `jarvis/` stack (Home Assistant, Ollama, Whisper, Piper, wake word, voice
@@ -243,7 +276,7 @@ was achieved.** It will happily print `53/udp -> 0.0.0.0:53` when nothing is
 listening. Verify with `Get-NetUDPEndpoint -LocalPort 53`, or by actually
 resolving a name.
 
-AdGuard is the DNS for the home network (the router hands out this server, 192.168.1.107)
+AdGuard is the DNS for the home network (the router hands out this server's LAN address)
 and for tailnet devices that choose it. No Tailscale DNS override is used, deliberately
 — a tailnet-wide override means this machine being off takes DNS down with it.
 

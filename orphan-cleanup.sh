@@ -39,7 +39,7 @@ LOG_FILE="${OC_LOG_FILE:-/c/ServerData/Stacks/orphan-cleanup.log}"
 # a directory that no longer exists, so the scan matched nothing and the weekly
 # job reported success while reclaiming exactly zero bytes. A wrong root fails
 # silently and invisibly, so it is now checked explicitly below.
-HOST_ROOT="${OC_ROOT:-/d/Media/torrents/complete}"
+HOST_ROOT="${OC_ROOT:-/e/Media/torrents/complete}"
 QB_PREFIX="/data/torrents/complete"
 
 QB_URL="http://qbittorrent:8080"

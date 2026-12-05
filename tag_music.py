@@ -16,7 +16,7 @@ from mutagen.id3 import ID3, TIT2, TPE1, TALB, TYER, TCON, TRCK, TPOS
 
 musicbrainzngs.set_useragent("NavidromeTagger", "1.0", "natik@example.com")
 
-MUSIC_DIR = r"D:\Media\music"
+MUSIC_DIR = r"C:\Media\music"
 NAVIDROME = "http://localhost:4553"
 
 def get_ext(path):

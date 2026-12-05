@@ -108,7 +108,7 @@ services:
       # Read-only on purpose: Navidrome never needs to modify the library, and
       # a music scanner with write access to the media disk is an unnecessary
       # risk next to Sonarr/Radarr's hardlinked tree.
-      - D:/Media/music:/music:ro
+      - C:/Media/music:/music:ro
       # Plugins are third-party WASM running inside Navidrome with declared
       # permissions. Keeping them on a host path rather than buried in the
       # named volume means the nightly backup picks them up and you can see

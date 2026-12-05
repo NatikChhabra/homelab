@@ -63,7 +63,7 @@ except Exception:
 
 def winpath(p):
     """Translate a Git Bash path (/d/Media/music) into one Windows Python can
-    open (D:/Media/music). The wrapper script and the user both naturally type
+    open (C:/Media/music). The wrapper script and the user both naturally type
     the bash form; Python on Windows resolves it to nothing at all."""
     m = re.match(r"^/([A-Za-z])(/.*)?$", p or "")
     if m:
@@ -71,7 +71,7 @@ def winpath(p):
     return p
 
 
-MUSIC_DIR = winpath(os.environ.get("MUSIC_DIR", "D:/Media/music"))
+MUSIC_DIR = winpath(os.environ.get("MUSIC_DIR", "C:/Media/music"))
 # Headroom to leave on the media volume. The *arr apps import into the same
 # disk and will not check what this script did.
 MIN_FREE_BYTES = int(os.environ.get("MUSIC_MIN_FREE_GB", "5")) * 1024 ** 3

@@ -17,6 +17,7 @@ services:
       - "2283:2283"
     volumes:
       - C:/ServerData/Immich:/data
+      - C:/ServerData/Sync/Photos:/external/file-browser-photos:ro
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: ${IMMICH_DB_USER:?set in Stacks/immich/.env}

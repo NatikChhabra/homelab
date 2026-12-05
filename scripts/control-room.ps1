@@ -1,7 +1,7 @@
 # control-room.ps1 -- the server laptop's screen as a control room (2026-11-01).
 #
-# Replaces the single Glances kiosk: two full-screen Edge app windows, Glances
-# and the Homarr board, swapped every $Seconds. Runs at logon from the Startup
+# Replaces the single Glances kiosk: three full-screen Edge app windows, Glances,
+# the Homarr board and the Homelable map (2026-12-06), rotated every $Seconds. Runs at logon from the Startup
 # folder (Interactive session -- it needs the desktop).
 #
 # Why two windows and not one page with iframes: Homarr's login cookie is
@@ -19,10 +19,12 @@ param([int]$Seconds = 60, [int]$IdlePauseSec = 45)
 $log  = 'C:\ServerData\Stacks\logs\control-room.log'
 $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 $prof = 'C:\ServerData\Kiosk\edge-profile'
-$urls = [ordered]@{ 'Glances' = 'http://localhost:61208'; 'Homarr' = 'http://localhost:7575/boards/dashboard' }
-# Window titles to look for: the Homarr window says "Natik's Server" once logged
+$mapKey = ((Get-Content 'C:\ServerData\Stacks\homelable\.env') -match '^LIVEVIEW_KEY=' -replace '^LIVEVIEW_KEY=','') | Select-Object -First 1
+$urls = [ordered]@{ 'Glances' = 'http://localhost:61208'; 'Homarr' = 'http://localhost:7575/boards/dashboard'
+                    'Map' = "http://localhost:3002/view?key=$mapKey&design=a42e7c33-5645-45e0-982e-9f4250cd8c5d" }
+# Window titles to look for: the Homarr window title ends in "'s Server" once logged
 # in, but "Homarr"/"Login" before that -- match all or it reopens forever.
-$titles = @{ 'Glances' = @('Glances'); 'Homarr' = @("Natik's Server", 'Homarr', 'Login', 'Sign in') }
+$titles = @{ 'Glances' = @('Glances'); 'Homarr' = @("'s Server", 'Homarr', 'Login', 'Sign in'); 'Map' = @('Homelable') }
 function Log($m) { "$(Get-Date -Format s) $m" | Add-Content $log }
 
 Add-Type @'
@@ -83,22 +85,23 @@ $names = @($urls.Keys); $cur = 0; $reopens = 0; $hung = 0
 while ($true) {
   Start-Sleep $Seconds
   if ([W]::IdleMs() -lt $IdlePauseSec * 1000) { continue }        # someone is using the laptop
-  $show = FindWin $names[1 - $cur]; $hide = FindWin $names[$cur]
+  $nxt = ($cur + 1) % $names.Count
+  $show = FindWin $names[$nxt]
   if ($show -eq [IntPtr]::Zero) {                                  # window closed or crashed: reopen it
-    if (++$reopens -gt 5) { Log "gave up reopening $($names[1 - $cur]) after 5 tries"; $cur = 1 - $cur; continue }
-    Log "reopening $($names[1 - $cur])"
-    Start-Process $edge "--user-data-dir=`"$prof`" --app=$($urls[$names[1 - $cur]]) --start-fullscreen --no-first-run"
+    if (++$reopens -gt 5) { Log "gave up reopening $($names[$nxt]) after 5 tries"; $cur = $nxt; continue }
+    Log "reopening $($names[$nxt])"
+    Start-Process $edge "--user-data-dir=`"$prof`" --app=$($urls[$names[$nxt]]) --start-fullscreen --no-first-run"
     continue
   }
   # A frozen window (Glances hung, 2026-11-03) used to stay frozen until someone closed it. Hung on two checks in a
-  # row: end the kiosk browser (both windows share it); the loop above reopens each window on the next cycles.
+  # row: end the kiosk browser (all windows share it); the loop above reopens each window on the next cycles.
   if ([W]::IsHungAppWindow($show)) {
-    if (++$hung -ge 2) { $p = [uint32]0; [void][W]::GetWindowThreadProcessId($show, [ref]$p); Log "$($names[1 - $cur]) window frozen - restarting the kiosk browser"; Stop-Process -Id $p -Force -ErrorAction SilentlyContinue; $hung = 0 }
+    if (++$hung -ge 2) { $p = [uint32]0; [void][W]::GetWindowThreadProcessId($show, [ref]$p); Log "$($names[$nxt]) window frozen - restarting the kiosk browser"; Stop-Process -Id $p -Force -ErrorAction SilentlyContinue; $hung = 0 }
     continue
   }
   $hung = 0
   [W]::ShowWindow($show, 3) | Out-Null                             # SW_MAXIMIZE (stays full-screen)
-  if ($hide -ne [IntPtr]::Zero) { [W]::ShowWindow($hide, 6) | Out-Null }  # SW_MINIMIZE
-  $cur = 1 - $cur
+  foreach ($o in $names) { if ($o -ne $names[$nxt]) { $h = FindWin $o; if ($h -ne [IntPtr]::Zero) { [W]::ShowWindow($h, 6) | Out-Null } } }  # SW_MINIMIZE the rest
+  $cur = $nxt
   $reopens = 0   # only crashes in a row count toward the give-up limit
 }

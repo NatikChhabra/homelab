@@ -1,0 +1,21 @@
+# Donetick: simple tasks + repeating reminders (replaced Vikunja 2026-12-05).
+# Web at :2021; on the phone open it and "Add to Home screen" (or use the Donetick app with this server URL).
+services:
+  donetick:
+    image: donetick/donetick:latest
+    container_name: donetick
+    restart: unless-stopped
+    ports: ["2021:2021"]
+    volumes:
+      - C:/ServerData/Donetick/data:/donetick-data
+      - C:/ServerData/Donetick/config:/config
+    environment:
+      DT_ENV: selfhosted
+      DT_SQLITE_PATH: /donetick-data/donetick.db
+      DT_JWT_SECRET: ${DT_JWT_SECRET}
+      TZ: Asia/Kolkata
+    mem_limit: 256m
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:2021/api/v1/health || exit 1
+      start_period: 1m
+      interval: 1m

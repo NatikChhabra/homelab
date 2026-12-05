@@ -36,7 +36,7 @@ services:
       - WEBUI_PORT=8080
     volumes:
       - qbittorrent_config:/config
-      - D:/Media:/data
+      - E:/Media:/data
     ports:
       - "8080:8080"
       - "6881:6881"
@@ -88,7 +88,7 @@ services:
       - TZ=Asia/Kolkata
     volumes:
       - sonarr_config:/config
-      - D:/Media:/data
+      - E:/Media:/data
     ports:
       - "8989:8989"
     dns:
@@ -109,7 +109,7 @@ services:
       - TZ=Asia/Kolkata
     volumes:
       - radarr_config:/config
-      - D:/Media:/data
+      - E:/Media:/data
     ports:
       - "7878:7878"
     dns:
@@ -130,7 +130,7 @@ services:
       - TZ=Asia/Kolkata
     volumes:
       - bazarr_config:/config
-      - D:/Media:/data
+      - E:/Media:/data
     ports:
       - "6767:6767"
     dns:
@@ -172,7 +172,7 @@ services:
       - NO_PROXY=localhost,127.0.0.1,jellyseerr,sonarr,radarr,bazarr,prowlarr,qbittorrent,192.168.1.107
     volumes:
       - jellyfin_config:/config
-      - D:/Media:/data
+      - E:/Media:/data
     # Docker Desktop (WSL2) GPU passthrough; verified with hevc_nvenc at 4.4x realtime.
     deploy:
       resources:

@@ -1,0 +1,21 @@
+# Homelable: live infrastructure map (2026-12-05). UI :3002. Read-only wall view: /view?key=<LIVEVIEW_KEY>.
+services:
+  backend:
+    image: ghcr.io/pouzor/homelable-backend:latest
+    container_name: homelable-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SQLITE_PATH: /app/data/homelab.db
+    volumes:
+      - C:/ServerData/Homelable:/app/data
+    cap_add: [NET_RAW]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: 384m
+  frontend:
+    image: ghcr.io/pouzor/homelable-frontend:latest
+    container_name: homelable
+    restart: unless-stopped
+    ports: ["3002:80"]
+    depends_on: [backend]
+    mem_limit: 128m
