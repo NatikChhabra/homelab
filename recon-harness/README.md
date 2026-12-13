@@ -27,7 +27,7 @@ Every request passes the same checks before anything runs. This is the whole poi
 | **No shell, ever** | Arguments travel to the lab box as JSON over an SSH stdin pipe and are run with `os.execvp`. No argument passes through a local shell, SSH, or the remote shell, so characters like `& % < >` cannot be mangled and nothing can be injected. |
 | **Structured calls only** | The model emits one `{"tool": ..., "args": [...]}` object. There is no free-form command string to exploit, and only an allowlist of tools can run. |
 | **Exec and file denylist** | Flags that would run a command, read or write a file, or reach another host are refused, including glued short flags (`-x1.2.3.4`) and option bundles (`nmap -sVC`). |
-| **Approval gate** | Login and password attacks (`hydra`, `wpscan` password mode) are marked intrusive and return `needs_confirm`. A human approves each one. Everything else is read-only. |
+| **Approval gate** | Login and password attacks (`hydra`, `wpscan` password mode) are marked intrusive. The harness never launches one on its own: it scope-validates the call and returns `needs_confirm`, and the operator runs the confirmed command themselves (`harness.py call <target> '<json>' --confirm`). Everything else is read-only. |
 | **Verify step** | A finding is only marked `VERIFIED` when a second, independent scan reproduces the exact version banner. Findings that do not reproduce are listed as unverified. |
 | **Evidence trail** | Every command and its raw output is written to a per-engagement folder, so each line in the report points at the scan that produced it. |
 
