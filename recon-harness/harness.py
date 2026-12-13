@@ -528,7 +528,8 @@ FAST, BIG = "qwen3:0.6b", "kali-coder"
 
 def llm(model: str, prompt: str, system: str = "") -> str:
     body = json.dumps({"model": model, "prompt": prompt, "system": system, "stream": False,
-                       "think": False, "options": {"num_ctx": 8192 if model == FAST else 16384}}).encode()
+                       "think": False, "keep_alive": "30m",   # stay loaded between calls, no cold reload
+                       "options": {"num_ctx": 8192 if model == FAST else 16384}}).encode()
     req = urllib.request.Request("http://127.0.0.1:11434/api/generate", body,
                                  {"Content-Type": "application/json"})
     return json.loads(urllib.request.urlopen(req, timeout=1200).read())["response"]
