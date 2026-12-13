@@ -1,0 +1,5 @@
+ssh -o BatchMode=yes -o ConnectTimeout=8 kali@192.168.56.101
+# Copy this file to runner.txt (git-ignored) and edit it for your lab box.
+# One line: how the harness reaches the machine that runs the tools.
+# Use an SSH key via your ~/.ssh/config or ssh-agent. Do NOT put a key path here.
+# Leave runner.txt absent (or set KALI_RUNNER="") to run tools on this machine instead.
