@@ -35,6 +35,10 @@ for what to change before any of this runs on your own hardware. Licensed MIT
   incidents as checks, each with a comment naming what broke.
 - Documented Docker-Desktop-on-Windows/WSL2 quirks (port publishing, DNS
   binding) that cost real debugging time — see **Networking** below.
+- A scope-locked, safety-gated recon assistant (`recon-harness/`) for the lab: a local LLM
+  proposes recon, a deterministic harness enforces scope in code, refuses to run a shell, gates
+  login attacks behind human approval, and only marks a finding verified when a second scan
+  reproduces it. Security-reviewed by three independent models. See `recon-harness/README.md`.
 
 ---
 

@@ -81,3 +81,13 @@ update-audit-staged.sh
 
 # --- docs: public, scrubbed images for the README ------------------------
 !docs/*.png
+
+# --- recon-harness: a sanitised security assistant --------------------------
+# harness.py/selftest.py (*.py), README.md and *.example are already added back
+# above. Add back the runbook and the OpenCode tool/agent definitions. These are
+# scoped on purpose: per-engagement evidence (recon-harness/engagements/**, which
+# includes a report.md with live lab findings) and a local runner.txt stay ignored
+# by the *.txt / *.json / non-README-*.md rules above, so they never get committed.
+!recon-harness/runbook.md
+!recon-harness/opencode/agents/*.md
+!recon-harness/opencode/**/*.js
