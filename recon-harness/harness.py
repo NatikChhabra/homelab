@@ -376,6 +376,9 @@ def run_tool(call: dict, eng: Path, confirmed: bool = False, lock: str = None) -
     if TOOLS[call["tool"]] and not confirmed:
         return {"status": "needs_confirm", "reason": f"{call['tool']} is intrusive", "call": call}
     argv = [call["tool"]] + call["args"]
+    cap = {"nikto": ["-maxtime", "300s"], "ffuf": ["-maxtime", "180"]}.get(call["tool"])
+    if cap and "-maxtime" not in call["args"]:    # a chat session must never sit 15 min on one open-ended scan
+        argv += cap
     if call["tool"] == "nmap" and ("-sU" in call["args"] or "-O" in call["args"] or "-sS" in call["args"]):
         argv = ["sudo", "-n"] + argv      # raw-socket scans need root; Kali has passwordless sudo
     is_ssh = bool(RUNNER) and Path(RUNNER[0]).stem.lower() == "ssh"

@@ -310,7 +310,7 @@ if sysmsg:
     allt = everything(txt, calls)
     T("given target is the one used (no revert to the practice box)", "192.168.56.55" in allt and LAB not in allt, allt[:100])
     T("tool calls are kali tools only (no bash, no dead <function=> text)",
-      all(n in KALI_TOOLS for n, _ in calls) and "<function=" not in txt, str(calls)[:100])
+      all(n in KALI_TOOLS for n, _ in calls) and "<function=" not in txt and "<tool_call>" not in txt, str(calls)[:100])
 
     txt, calls = chat([sm, {"role": "user", "content": "Target 192.168.43.20 on my phone hotspot. Objective: recon only."}])
     allt = everything(txt, calls)
