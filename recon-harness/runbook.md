@@ -1,6 +1,6 @@
 # Kali runbook (tool-to-task lookup)
 
-Scope: the harness is locked to your lab only (192.168.56.0/24, localhost, plus any ranges you add in harness.py). THM/HTB boxes are practised on the VM directly, not through these tools (the harness refuses non-lab targets). Recon first, ask before anything that changes a target. The harness runs read-only tools freely; login attacks (hydra, wpscan password mode) need the user's approval.
+Scope: private/internal networks are always allowed (LAN, hotspot, Tailscale, localhost, and THM/HTB VPN ranges like 10.x). A public internet target is allowed only after you add it as your own: `harness.py own add <ip|cidr|domain>` (max /24). Public targets you have not added are refused. Recon first, ask before anything that changes a target. The harness runs read-only tools freely; login attacks (hydra, wpscan password mode) need the user's approval.
 
 Recon / enumeration (read-only, no approval):
 - Full staged assessment (recommended first step): `harness.py assess TARGET` (top-1000 + versions, all-port sweep, UDP top-50, OS, per-service enum, banner + searchsploit leads, verify, report)
