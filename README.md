@@ -26,9 +26,8 @@ for what to change before any of this runs on your own hardware. Licensed MIT
 - A drop-in API stand-in (`octo/lastfm-shim`) that answers a dependency's calls to a
   third-party API after that API went paywalled: private CA, Docker network alias,
   zero changes to the upstream image.
-- Event-free automation glue: an hourly-to-15-min photo sorter driving Immich's CLIP
-  search through its API, and a three-window control-room rotator for the server's
-  own screen.
+- Event-free automation glue: a 15-minute photo sorter driving Immich's CLIP
+  search through its API.
 - An allowlist `.gitignore` + pre-commit secret scanner (`.githooks/pre-commit`)
   for a repo that mixes real infrastructure config with public visibility.
 - A read-only health-audit script (`server-audit.sh`) that encodes real past
@@ -57,7 +56,7 @@ for what to change before any of this runs on your own hardware. Licensed MIT
 | `filebrowser` | filebrowser | Web access to a personal file-sync directory. |
 | `webdav` | rclone serve webdav | The same directory over WebDAV for native phone file managers (2026-12-06). |
 | `paperless` | paperless-ngx, redis | Document archive with OCR; sub-folders become tags (2026-12-05). |
-| `homelable` | backend, frontend | Live infrastructure map, rebuilt from `build-map.py`; shown on the server's own screen (2026-12-05). |
+| `homelable` | backend, frontend | Live infrastructure map, rebuilt from `build-map.py` (2026-12-05). |
 | `server-room` | glances | Host metrics. |
 | `immich` | immich-server, machine-learning, postgres, valkey | Photo library. |
 | `portainer` | portainer | Container management UI. |
@@ -195,6 +194,7 @@ as failed. Mount Watchdog also flags any run-job job that has gone stale.
 | Mount Watchdog | every 3 min + at boot | Confirms the media disk is really mounted, repairs it, and flags stale jobs. |
 | Rolling Window (run-job) | every 20 min + at boot | Keeps the watched/unwatched library window in shape. |
 | Music Dupe Guard (run-job) | hourly | Moves Octo downloads that duplicate songs already owned to .octo-trash. |
+| Sound Match | hourly | Tests unheard songs by how they sound against the library and hands the matches to Octo. |
 | Shrink Library (run-job) | daily 01:30 | GPU re-encodes large H.264 files to HEVC (12 a night, 30 min limit per file, skip list for hangs). |
 | Immich Auto Albums | daily 03:00 | Builds Immich albums. |
 | Daily Backup (run-job) | daily 04:00 | Archives volumes and bind mounts to D:\Backups, 14-day retention. |
