@@ -732,7 +732,8 @@ sec "15. Non-media stacks"
 OTHER_CONTAINERS="adguardhome immich-immich-server-1 immich-database-1 immich-redis-1 \
 immich-immich-machine-learning-1 vaultwardem-vaultwarden-1 donetick \
 filebrowser-filebrowser-1 homarr-homarr-1 uptime-kuma-uptime-kuma-1 portainer \
-glances navidrome octo slskd yt-dlp-shim lastfm-shim paperless paperless-redis homelable homelable-backend webdav"
+glances navidrome octo slskd yt-dlp-shim lastfm-shim paperless paperless-redis homelable homelable-backend webdav \
+opengym-api-1 opengym-web-1 opengym-mcp-1 opennutrition-app-1 opennutrition-db-1"
 for c in $OTHER_CONTAINERS; do
   st=$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null)
   if [ "$st" != "running" ]; then
@@ -758,6 +759,9 @@ check_port 8095  filebrowser "200 302"
 check_port 61208 glances     "200 302"
 check_port 4533  navidrome   "200 302"
 check_port 5274  octo        "200 302"
+check_port 8099  opengym     "200 302"
+check_port 8100  opennutrition "200 302 307"
+check_port 8097  webdav      "401"
 
 # Portainer is HTTPS-only with a self-signed cert, so check_port's plain HTTP
 # probe cannot be reused here.

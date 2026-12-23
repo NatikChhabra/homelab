@@ -56,7 +56,7 @@ edge(T["ph"], T["ts"], type="virtual", label="tailnet", animated="dots", **side)
 
 # ---- server box
 srv = node(type="server", label="Server laptop", hostname=LOCAL["hostname"],
-           ip=LOCAL["server_ips"] + " · Windows 11 · 15 GB RAM · 31 apps",
+           ip=LOCAL["server_ips"] + " · Windows 11 · 15 GB RAM · 35 apps",
            container_mode=True, pos_x=SX, pos_y=MY, width=SW, height=MH, **NONE)
 edge(T["rt"], srv, type="ethernet", label="LAN", animated="flow", source_handle="bottom", target_handle="top-t")
 edge(T["ts"], srv, type="virtual", label="tailnet", animated="snake", source_handle="bottom", target_handle="top-t")
@@ -65,7 +65,7 @@ GROUPS = [
     ("Media", [("Jellyfin", 8096), ("Jellyseerr", 5055), ("Sonarr", 8989), ("Radarr", 7878), ("Prowlarr", 9696), ("Bazarr", 6767), ("qBittorrent", 8080), ("FlareSolverr", "internal · Cloudflare solver"), ("WARP tunnel", "outbound proxy")]),
     ("Music", [("Navidrome", 4533), ("Octo", 5274), ("slskd", 5030), ("Last.fm stand-in", "search via Apple"), ("yt-dlp shim", "YouTube helper")]),
     ("Photos & docs", [("Immich", 2283), ("Immich ML", "face + smart search"), ("Immich database", "Postgres + Redis"), ("Paperless", 8010), ("Paperless Redis", "task queue"), ("File Browser", 8095), ("WebDAV · phone files", 8097)]),
-    ("Personal", [("Vaultwarden", 8222), ("Donetick", 2021)]),
+    ("Personal", [("Vaultwarden", 8222), ("Donetick", 2021), ("openGym", 8099), ("openGym API + MCP", "backend · AI access"), ("openNutrition", 8100), ("openNutrition DB", "Postgres")]),
     ("Network", [("AdGuard Home", 3080), ("Uptime Kuma", 3001), ("Homarr", 7575), ("Glances", 61208)]),
     ("Ops", [("Portainer", 9443), ("Homelable", 3002), ("Homelable API", "map backend")]),
 ]
@@ -89,12 +89,12 @@ def band(x, label, items, chk=lambda i: NONE):
     for i, (typ, l, ip) in enumerate(items):
         node(type=typ, label=l, ip=ip, parent_id=g, pos_x=10, pos_y=42 + i * step, width=HW - 20, height=IH, **chk(i))
 band(FX, "Native on Windows", [("server", "Gitea", ":3000 · starts with Windows"),
-                               ("router", "Tailscale HTTPS", "Vaultwarden :443 · tailnet only"),
-                               ("computer", "Control room screen", "Glances → Homarr → this map · 60 s")],
+                               ("router", "Tailscale HTTPS", "Vaultwarden · openGym · openNutrition · tailnet only"),
+                               ("computer", "Server screen", "plain black · off after 2 min")],
      chk=lambda i: dict(check_method="tcp", check_target=f"{H}:3000") if i == 0 else NONE)
-band(FX + HW + 20, "Storage · 1.9 TB · 1.4 TB free", [("nas", "C: internal SSD · 477 GB", "apps · music · photos · docs · 244 GB free"),
-                                                     ("nas", "D: USB disk · 500 GB", "nightly backups · 14 days · 317 GB free"),
-                                                     ("nas", "E: USB disk · 1 TB", "movies · shows · anime · 877 GB free")])
+band(FX + HW + 20, "Storage · 1.9 TB · 1.4 TB free", [("nas", "C: internal SSD · 477 GB", "apps · music · photos · docs · 253 GB free"),
+                                                     ("nas", "D: USB disk · 500 GB", "nightly backups · 14 days · 289 GB free"),
+                                                     ("nas", "E: USB disk · 1 TB", "movies · shows · anime · 869 GB free")])
 
 # ---- mirrored side columns: top panel aligned with the Docker frame, bottom panel with the band
 TOPH = 55 + GH + 58; BOTY = MY + BY; BOTH = BH
@@ -104,8 +104,8 @@ def panel(x, y, h, label, items, typ, chk, ih=IH):
     for i, (l, ip) in enumerate(items):
         node(type=typ, label=l, ip=ip, parent_id=g, pos_x=10, pos_y=42 + i * step, width=SIDE - 20, height=ih, **chk)
 RXp = X0 + W - SIDE
-panel(X0, MY, TOPH, "Scheduled jobs · 12", [("Offline playlists", "every 2 min"), ("Drive watchdog", "every 3 min"),
-      ("Photo auto-sort", "every 15 min"), ("Rolling window", "every 20 min"), ("Music dupe guard", "hourly"),
+panel(X0, MY, TOPH, "Scheduled jobs · 13", [("Offline playlists", "every 2 min"), ("Drive watchdog", "every 3 min"),
+      ("Photo auto-sort", "every 15 min"), ("Rolling window", "every 20 min"), ("Music dupe guard", "hourly"), ("Sound match", "hourly · new songs"),
       ("Shrink library", "01:30"), ("Immich auto albums", "03:00"), ("Nightly backup", "04:00 → D:"),
       ("Update check", "04:30"), ("Server check", "05:00"), ("ListenBrainz discovery", "06:30"),
       ("Orphan cleanup", "weekly")], "generic", NONE, ih=38)
@@ -114,6 +114,6 @@ panel(RXp, MY, TOPH, "Outside services", [("Apple Music search", "Octo outside s
       ("Tailscale control", "tailnet coordination")], "isp", NET)
 panel(X0, BOTY, BOTH, "Security", [("Windows firewall", "on · all profiles"), ("Nothing public", "LAN + tailnet only"),
       ("AdGuard filtering", "ads + trackers blocked")], "generic", NONE)
-panel(RXp, BOTY, BOTH, "Data safety", [("Backups", "nightly · 14 days on D:"), ("Monitoring", "Uptime Kuma · 30 checks"),
-      ("Health check", "daily report · 133 checks")], "generic", NONE)
+panel(RXp, BOTY, BOTH, "Data safety", [("Backups", "nightly · 14 days on D:"), ("Monitoring", "Uptime Kuma · 31 checks"),
+      ("Health check", "daily report · 146 checks")], "generic", NONE)
 print(len(call("GET", "/nodes", tok=tok)), "nodes,", len(call("GET", "/edges", tok=tok)), "edges")
