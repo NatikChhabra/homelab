@@ -416,6 +416,8 @@ services:
     volumes:
       - ./lastfm-shim/shim.py:/app/shim.py:ro
       - ./lastfm-shim/server.crt:/certs/server.crt:ro
+      # Sound-matched picks (scripts/sound-match.py) served as radio stations, streamed, not downloaded.
+      - C:/ServerData/Octo/sound-match:/sm:ro
       - ./lastfm-shim/server.key:/certs/server.key:ro
     networks:
       default:

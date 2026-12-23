@@ -99,7 +99,10 @@ After editing `docker-compose.yml`, apply with `docker compose up -d` in that st
   8080/6881 (qbittorrent), 9696 (prowlarr), 8989 (sonarr), 7878 (radarr), 6767 (bazarr,
   login required), 8096 (jellyfin), 5055 (jellyseerr), 3001 (uptime-kuma), 3456 (vikunja),
   2283 (immich), 9443 (portainer), 4533 (navidrome), 53 tcp/udp + 3080 (adguard DNS + UI),
-  22 (Windows OpenSSH server). Host-only since 2026-11-01:
+  22 (Windows OpenSSH server), 8099/8100 host side of openGym (Stacks/opengym, data C:\ServerData\OpenGym, pinned 1.4.7) and openNutrition
+  (Stacks/opennutrition, 127.0.0.1 only, volumes opennutrition_db/_uploads, pinned 0.3.3). Real addresses via tailscale serve:
+  https://<tailnet-host>:8444 (openGym, ORIGIN check, MCP /mcp) and :8445 (openNutrition). README in Stacks/opengym.
+  Backups: OpenGym in BIND_DIRS, openNutrition via pg_dump step; ALERTS.log for failures/disk >85%. Kuma 51/52. 8098 plans retired 2026-12-23. Host-only since 2026-11-01:
   8222 (vaultwarden, reached via Tailscale serve HTTPS); 8191 flaresolverr has no host port.
   Host-only since 2026-11-02: 5006 (actual budget, Tailscale serve HTTPS on :5006; data
   C:\ServerData\Actual, in backup BIND_DIRS, Kuma monitor + Homarr tile).

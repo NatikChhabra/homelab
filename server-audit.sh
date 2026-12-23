@@ -1080,7 +1080,7 @@ if command -v powercfg.exe >/dev/null 2>&1; then
   _sleepbad=""
   for _g in $(powercfg.exe -L 2>/dev/null | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'); do
     _nm=$(powercfg.exe -L 2>/dev/null | grep "$_g" | sed -E 's/.*\((.*)\).*/\1/' | tr -d '\r')
-    for _pair in "SUB_SLEEP STANDBYIDLE sleep" "SUB_VIDEO VIDEOIDLE display-off" "SUB_BUTTONS LIDACTION lid-close"; do
+    for _pair in "SUB_SLEEP STANDBYIDLE sleep" "SUB_BUTTONS LIDACTION lid-close"; do  # display-off allowed since 2026-12-21 (black screen)
       set -- $_pair
       _v=$(powercfg.exe -q "$_g" "$1" "$2" 2>/dev/null | grep -i 'Current AC Power Setting Index' | grep -oE '0x[0-9a-f]+' | head -1)
       [ -z "$_v" ] && continue
@@ -1090,9 +1090,9 @@ if command -v powercfg.exe >/dev/null 2>&1; then
     done
   done
   if [ -n "$_sleepbad" ]; then
-    fail "host can sleep or blank its display: $_sleepbad-- set these to 0 on ALL schemes (see keep-awake.ps1 header)"
+    fail "host can sleep: $_sleepbad-- set these to 0 on ALL schemes (see keep-awake.ps1 header)"
   else
-    ok "sleep, display-off and lid-close are 0 (never) on every power scheme"
+    ok "sleep and lid-close are 0 (never) on every power scheme"
   fi
 
   # 2. The execution-state assertion. This is the load-bearing check: it is the
@@ -1110,10 +1110,9 @@ if command -v powercfg.exe >/dev/null 2>&1; then
   _req=$(powercfg.exe -requests 2>/dev/null | tr -d '\r')
   _disp=$(printf '%s' "$_req" | awk '/^DISPLAY:/{f=1;next}/^[A-Z]+:/{f=0}f' | grep -ci 'powershell.exe')
   _sys=$(printf  '%s' "$_req" | awk '/^SYSTEM:/{f=1;next}/^[A-Z]+:/{f=0}f'  | grep -ci 'powershell.exe')
-  if [ "${_disp:-0}" -ge 1 ] && [ "${_sys:-0}" -ge 1 ]; then
-    ok "keep-awake assertion is held (powercfg /requests lists DISPLAY + SYSTEM)"
-  elif [ "${_sys:-0}" -ge 1 ]; then
-    warn "SYSTEM wake assertion is held but DISPLAY is not - the box stays up but the panel can still blank; check keep-awake.ps1 is passing ES_DISPLAY_REQUIRED"
+  # Since 2026-12-21 keep-awake holds SYSTEM only: the screen is allowed to go black.
+  if [ "${_sys:-0}" -ge 1 ]; then
+    ok "keep-awake assertion is held (powercfg /requests lists SYSTEM; display may blank by design)"
   else
     fail "NO keep-awake assertion held - powercfg /requests shows no powershell.exe under DISPLAY/SYSTEM; keep-awake.ps1 is not running or is asserting nothing (a running process is NOT proof - see this section's comment)"
   fi

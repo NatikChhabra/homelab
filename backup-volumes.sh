@@ -33,7 +33,7 @@ HELPER_IMAGE="${BV_HELPER_IMAGE:-valkey/valkey:9}"
 #   immich_model-cache - downloaded ML models (SigLIP2 + faces), regenerate on demand
 #   *_static           - build artefacts
 #   64-hex names       - anonymous volumes, no durable state
-SKIP_RE='^(immich_model-cache|wger_wger_static|[0-9a-f]{64})$'
+SKIP_RE='^(opennutrition_db|immich_model-cache|wger_wger_static|[0-9a-f]{64})$'
 
 # App data that is bind-mounted rather than in a Docker volume, so volume
 # discovery alone would silently miss it. Vaultwarden is first on purpose.
@@ -46,7 +46,7 @@ SKIP_RE='^(immich_model-cache|wger_wger_static|[0-9a-f]{64})$'
 # this script exists to hold.
 # Sync added 2026-11-01: the FileBrowser share (incl. "Important information_")
 # had no backup at all.
-BIND_DIRS="Vaultwarden AdGuard Immich Donetick Navidrome Sync Octo Paperless Homelable"   # Traccar dropped 2026-11-03 (retired; data moved to Backups/retired-apps-2026-11-03)
+BIND_DIRS="Vaultwarden AdGuard Immich Donetick Navidrome Sync Octo Paperless Homelable OpenGym"   # Traccar dropped 2026-11-03 (retired; data moved to Backups/retired-apps-2026-11-03)
 # Regenerable bulk left out of the bind tars (2026-11-01 audit; ~60% of the store):
 # AdGuard query logs (stats + conf are kept), Immich thumbnails/transcodes (Immich
 # rebuilds them from the originals).
@@ -129,6 +129,23 @@ else
   BAD=$((BAD+1)); log "  FAIL  stacks config"
 fi
 
+# ---- 3b. openNutrition PostgreSQL (2026-12-23) -------------------------------
+# A raw copy of a live PostgreSQL volume is not consistent, so opennutrition_db is in SKIP_RE and
+# backed up here with pg_dump (custom format) as upstream docs/backup-restore.md says.
+# Restore: docker compose stop app; dropdb/createdb; pg_restore -d opennutrition < the .dump; start app.
+if docker ps --format '{{.Names}}' | grep -qx opennutrition-db-1; then
+  A="opennutrition-pgdump_${DATESTAMP}.tar.gz"; T=$(mktemp -d)
+  if docker exec opennutrition-db-1 pg_dump -U opennutrition -d opennutrition -Fc > "$T/opennutrition.dump" 2>/dev/null \
+     && [ -s "$T/opennutrition.dump" ] && tar -czf "$BACKUP_DIR/$A" -C "$T" opennutrition.dump && verify "$BACKUP_DIR/$A"; then
+    sz=$(wc -c < "$BACKUP_DIR/$A" | tr -d ' '); BYTES=$((BYTES+sz)); OK=$((OK+1)); log "  ok    pg_dump opennutrition ($((sz/1024)) KB)"
+  else
+    BAD=$((BAD+1)); log "  FAIL  pg_dump opennutrition"; rm -f "$BACKUP_DIR/$A" 2>/dev/null
+  fi
+  rm -f "$T/opennutrition.dump"; rmdir "$T" 2>/dev/null
+else
+  BAD=$((BAD+1)); log "  FAIL  pg_dump opennutrition -- container opennutrition-db-1 not running"
+fi
+
 # ---- 4. Prune ---------------------------------------------------------------
 PRUNED=$(find "$BACKUP_DIR" -maxdepth 1 -name '*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].tar.gz' -mtime +"$RETENTION_DAYS" 2>/dev/null | wc -l | tr -d ' ')
 find "$BACKUP_DIR" -maxdepth 1 -name '*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].tar.gz' -mtime +"$RETENTION_DAYS" -delete 2>/dev/null
@@ -137,6 +154,17 @@ find "$BACKUP_DIR" -maxdepth 1 -name '*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]
 TOTAL=$(du -sh "$BACKUP_DIR" 2>/dev/null | cut -f1)
 log "SUMMARY  archives=$OK  failed=$BAD  written=$((BYTES/1048576))MB  store=$TOTAL"
 log "=========================================================="
+
+# ---- 5. Plain-language alerts (2026-12-23) ----------------------------------
+# One file to look at: C:\ServerData\Stacks\logs\ALERTS.log. A line lands there when a backup
+# failed or a drive is over 85% full.
+ALERTS=/c/ServerData/Stacks/logs/ALERTS.log
+NOW=$(date '+%Y-%m-%d %H:%M')
+[ "$BAD" -gt 0 ] && echo "$NOW  BACKUP FAILED: $BAD of $((OK+BAD)) parts failed. Details: C:\\ServerData\\Stacks\\backup-volumes.log" >> "$ALERTS"
+for DRV in c d e; do
+  PCT=$(df -P "/$DRV" 2>/dev/null | awk 'NR==2{gsub("%","",$5);print $5}')
+  [ -n "$PCT" ] && [ "$PCT" -gt 85 ] && echo "$NOW  DRIVE ${DRV^^}: is ${PCT}% full (limit 85%)." >> "$ALERTS"
+done
 
 [ "$BAD" -gt 0 ] && exit 2
 exit 0

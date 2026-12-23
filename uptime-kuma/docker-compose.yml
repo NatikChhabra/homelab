@@ -30,6 +30,8 @@ services:
       - portainer_default
       - navidrome_default
       - octo_default     # 2026-11-02
+      - opengym_default        # 2026-12-23
+      - opennutrition_default  # 2026-12-23 (app is host-only)
 
 volumes:
   kuma_data:
@@ -52,6 +54,10 @@ networks:
   navidrome_default:
     external: true
   octo_default:
+    external: true
+  opengym_default:
+    external: true
+  opennutrition_default:
     external: true
   streaming_default:
     external: true

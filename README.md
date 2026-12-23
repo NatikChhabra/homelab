@@ -52,6 +52,8 @@ for what to change before any of this runs on your own hardware. Licensed MIT
 | `uptime-kuma` | uptime-kuma | Uptime monitoring, including push monitors for the scheduled jobs. |
 | `vaultwarden` | vaultwarden | Password manager. |
 | `donetick` | donetick | Tasks and repeating reminders with a phone app (replaced Vikunja 2026-12-05). |
+| `opengym` | api, web, mcp | Gym tracker (routines, workouts, body weight) with MCP access for AI assistants; pinned release, HTTPS via `tailscale serve` (2026-12-23). |
+| `opennutrition` | app, postgres | Food and supplement tracker, openGym's sister app; USDA + Swiss food databases imported (2026-12-23). |
 | `filebrowser` | filebrowser | Web access to a personal file-sync directory. |
 | `webdav` | rclone serve webdav | The same directory over WebDAV for native phone file managers (2026-12-06). |
 | `paperless` | paperless-ngx, redis | Document archive with OCR; sub-folders become tags (2026-12-05). |
@@ -87,6 +89,8 @@ fails to bind.
  3002  homelable          8010  paperless           8097  webdav
  5274  octo (Subsonic)   50300  slskd (Soulseek peer)
                                                    61208  glances
+ 8099  opengym            8100  opennutrition (host-only)
+ tailscale serve HTTPS: :8444 opengym, :8445 opennutrition
  host-only: 8222 vaultwarden (Tailscale serve HTTPS :443),
             5030 slskd web UI
  no host port: flaresolverr (Prowlarr uses http://flaresolverr:8191)
@@ -161,6 +165,8 @@ jobs, `docker-pull.sh`) and it's a standard Compose tree.
    blocks committing a credential. See **Secrets** above for why this exists.
 3. For each stack that ships a `.env.example` (currently `homarr/`, `immich/`,
    `paperless/`, `donetick/`, `webdav/`), copy it to `.env` in that directory and fill in real values.
+   `opengym/` and `opennutrition/` ship the upstream `env.example`: copy it to `.env` and set
+   ORIGIN / APP_URL to your own HTTPS address (passkeys and sign-in are bound to it).
 4. Create `secrets.env` in the repo root for the automation scripts (API keys,
    Uptime Kuma push tokens, qBittorrent credentials — grep the scripts for
    `SECRETS_FILE` / `$Secrets[` to see every key they expect). Nothing in this

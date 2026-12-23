@@ -1,0 +1,44 @@
+# openGym: gym and body-weight tracker. Based on upstream-compose.yml (prebuilt images, no source build).
+# Open: the ORIGIN in .env (HTTPS via tailscale serve -> :8099). Pinned to release 1.4.7.
+# Data: C:\ServerData\OpenGym\data (in backup-volumes.sh). Update: docker-pull.sh then compose up -d.
+name: opengym
+services:
+  api:
+    image: ghcr.io/duartesantos8/opengym-api:1.4.7
+    restart: always
+    env_file: .env
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      - TRUST_PROXY=1
+    volumes:
+      - C:/ServerData/OpenGym/data:/data
+      - C:/ServerData/OpenGym/coach-auth:/coach-auth
+    mem_limit: 256m
+  web:
+    image: ghcr.io/duartesantos8/opengym-web:1.4.7
+    restart: always
+    depends_on: [api]
+    ports:
+      - "8099:80"
+    environment:
+      - NGINX_PORT=80
+      - TZ=Asia/Kolkata
+      - BACKEND=api
+      - PORT=3000
+      - RESOLVER=127.0.0.11
+      - MEDIA_UPLOAD_MAX=112m
+      - MCP_BACKEND=mcp
+      - MCP_PORT=3100
+    mem_limit: 96m
+  mcp:
+    profiles: [mcp]
+    image: ghcr.io/duartesantos8/opengym-mcp:1.4.7
+    restart: always
+    depends_on: [api]
+    environment:
+      - MCP_PORT=3100
+      - TZ=Asia/Kolkata
+      - OPENGYM_API_URL=http://api:3000
+      - ORIGIN=${ORIGIN}
+    mem_limit: 128m

@@ -46,7 +46,7 @@ Add-Type -Namespace Win32 -Name Power -MemberDefinition @'
 private static extern uint SetThreadExecutionState(uint esFlags);
 
 // ES_CONTINUOUS (0x80000000) | ES_SYSTEM_REQUIRED (0x1) | ES_DISPLAY_REQUIRED (0x2)
-public static uint KeepAwake() { return SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002); }
+public static uint KeepAwake() { return SetThreadExecutionState(0x80000000 | 0x00000001); }  // 2026-12-21: SYSTEM only, screen may turn off (black screen saves RAM/power)
 public static uint Release()   { return SetThreadExecutionState(0x80000000); }
 '@
 
@@ -61,7 +61,7 @@ $prev = [Win32.Power]::KeepAwake()
 if ($prev -eq 0) {
     Write-Log "FAILED: SetThreadExecutionState returned 0 (win32 error $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))"
 } else {
-    Write-Log ("assertion held: SYSTEM + DISPLAY (previous state 0x{0:X})" -f $prev)
+    Write-Log ("assertion held: SYSTEM (previous state 0x{0:X})" -f $prev)
 }
 
 # Re-assert on a slow loop. The assertion is per-thread and is dropped if the
