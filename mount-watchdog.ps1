@@ -1,4 +1,4 @@
-# ============================================================================
+﻿# ============================================================================
 # mount-watchdog.ps1 -- detect and repair a dead D: media mount.
 #
 # WHY THIS EXISTS
@@ -182,6 +182,20 @@ function Restart-DockerFull {
 if (Test-DataMount) {
     Clear-EngineDown
     Log 'OK  /data mount healthy'
+    # Memory guard (2026-12-15). The Docker VM keeps ~4 GB of Linux file cache it never hands
+    # back, leaving Windows <1 GB free; that starvation hung the engine at 12:46 IST that day.
+    # Dropping the VM's page cache returned ~0.8 GB to Windows within a minute. Only when low.
+    try {
+        $freeMB = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
+        $memStamp = 'C:\ServerData\Stacks\logs\mem-drop.stamp'   # at most every 30 min: below ~1.5 GB with someone
+        $recent = (Test-Path $memStamp) -and ((Get-Date) - (Get-Item $memStamp).LastWriteTime).TotalMinutes -lt 30   # logged in is normal
+        if ($freeMB -lt 2500 -and -not $recent) {   # 2026-12-21: was 1500, raised to keep more RAM free
+            Set-Content $memStamp ''
+            $null = Invoke-DockerT @('run', '--rm', '--privileged', '--pid=host', 'valkey/valkey:9', 'sh', '-c', 'sync; echo 1 > /proc/sys/vm/drop_caches') 60
+            Start-Sleep -Seconds 30
+            Log ('MEM  Windows had {0} MB free - dropped Docker VM page cache, now {1} MB' -f $freeMB, [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024))
+        }
+    } catch { Log ('MEM  cache drop failed: {0}' -f $_.Exception.Message) }
     # Job freshness (added 2026-11-01). Kuma 1.23 restarts every push monitor's
     # timer when it starts, and Docker restarts often here, so a nightly job
     # that silently stopped could stay "up" forever. This heartbeat fires every

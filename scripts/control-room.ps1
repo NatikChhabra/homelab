@@ -20,8 +20,9 @@ $log  = 'C:\ServerData\Stacks\logs\control-room.log'
 $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 $prof = 'C:\ServerData\Kiosk\edge-profile'
 $mapKey = ((Get-Content 'C:\ServerData\Stacks\homelable\.env') -match '^LIVEVIEW_KEY=' -replace '^LIVEVIEW_KEY=','') | Select-Object -First 1
-$urls = [ordered]@{ 'Glances' = 'http://localhost:61208'; 'Homarr' = 'http://localhost:7575/boards/dashboard'
-                    'Map' = "http://localhost:3002/view?key=$mapKey&design=a42e7c33-5645-45e0-982e-9f4250cd8c5d" }
+# 2026-12-21: Glances only, to save RAM (each extra Edge window cost ~150-250 MB).
+# To bring the rotation back, re-add the two entries from control-room.ps1.bak.20261221.
+$urls = [ordered]@{ 'Glances' = 'http://localhost:61208' }
 # Window titles to look for: the Homarr window title ends in "'s Server" once logged
 # in, but "Homarr"/"Login" before that -- match all or it reopens forever.
 $titles = @{ 'Glances' = @('Glances'); 'Homarr' = @("'s Server", 'Homarr', 'Login', 'Sign in'); 'Map' = @('Homelable') }

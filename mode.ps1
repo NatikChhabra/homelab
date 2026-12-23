@@ -42,7 +42,7 @@ $serverTasks = Get-ScheduledTask | ? { $_.TaskName -like 'ServerData - *' }
 
 if ($Mode -eq 'Server') {
     powercfg /setactive $PERF
-    powercfg /change standby-timeout-ac 0; powercfg /change hibernate-timeout-ac 0; powercfg /change monitor-timeout-ac 0
+    powercfg /change standby-timeout-ac 0; powercfg /change hibernate-timeout-ac 0; powercfg /change monitor-timeout-ac 2
     # CPU floor 5% on AC (was 100%: clocks pinned 24/7; boost still reaches max). 2026-11-01 audit.
     powercfg /setacvalueindex $PERF SUB_PROCESSOR PROCTHROTTLEMIN 5
     powercfg /setacvalueindex $PERF SUB_PROCESSOR PERFEPP 33   # 2026-11-01: idle cores stop pinning max clock; boost still aggressive
@@ -50,7 +50,7 @@ if ($Mode -eq 'Server') {
     # College mode gives Balanced sleep timers; zero them again so no scheme can
     # sleep the server if something switches plans (audit section "Host stays awake").
     foreach ($v in 'setacvalueindex','setdcvalueindex') {
-        powercfg /$v $BAL SUB_SLEEP STANDBYIDLE 0; powercfg /$v $BAL SUB_VIDEO VIDEOIDLE 0
+        powercfg /$v $BAL SUB_SLEEP STANDBYIDLE 0; powercfg /$v $BAL SUB_VIDEO VIDEOIDLE 120
         powercfg /$v $BAL SUB_SLEEP HIBERNATEIDLE 0; powercfg /$v $BAL SUB_BUTTONS LIDACTION 0
     }
     $nics | % { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses '127.0.0.1','94.140.14.14' }
@@ -76,7 +76,7 @@ if ($Mode -eq 'Server') {
     Start-ScheduledTask -TaskName 'ServerData - Keep Awake'
     # Control room back on screen. Via explorer.exe so it runs unelevated (this
     # task runs at Highest; an elevated Edge would be wrong). 2026-11-01.
-    Start-Process explorer.exe 'C:\ServerData\Stacks\scripts\control-room.vbs'
+    # OFF since 2026-12-21 (owner wants a black screen):     Start-Process explorer.exe 'C:\ServerData\Stacks\scripts\control-room.vbs'
     if (-not $note) { Log 'server mode on; all containers started' }
 } else {
     Stop-ScheduledTask -TaskName 'ServerData - Keep Awake' -ea 0

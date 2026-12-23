@@ -1,4 +1,4 @@
-# ============================================================================
+﻿# ============================================================================
 # run-job.ps1 -- Task Scheduler entry point for the unattended server jobs.
 #
 #   powershell -ExecutionPolicy Bypass -File run-job.ps1 -Job rolling-window
@@ -17,7 +17,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('rolling-window', 'update-audit', 'orphan-cleanup', 'server-audit', 'backup-volumes', 'shrink-library', 'lb-discovery', 'music-dupe-guard', 'offline-playlists')]
+    [ValidateSet('rolling-window', 'update-audit', 'orphan-cleanup', 'server-audit', 'backup-volumes', 'shrink-library', 'lb-discovery', 'music-dupe-guard', 'offline-playlists', 'sound-match')]
     [string]$Job
 )
 
@@ -141,6 +141,12 @@ $Jobs = @{
         PushTokenName = 'KUMA_PUSH_LB_DISCOVERY'
         Env       = @{}
         Timeout   = 900
+    }
+    'sound-match' = @{
+        Script    = '/c/ServerData/Stacks/scripts/sound-match.sh'   # hourly sound-matched new music -> Octo (2026-12-15)
+        PushTokenName = ''   # no Kuma monitor: failures still land in logs\sound-match-status.json and the event log
+        Env       = @{}
+        Timeout   = 1800
     }
     'shrink-library' = @{
         Script    = '/c/ServerData/Stacks/shrink-library.sh'

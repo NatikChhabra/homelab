@@ -20,7 +20,10 @@ UA = {"User-Agent": "lb-discovery/1 (home server)"}
 
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-        return json.load(r) if r.status == 200 else None  # 204 = LB has computed nothing yet
+        body = r.read() if r.status == 200 else b""  # 204 = LB has computed nothing yet
+        try: return json.loads(body) if body.strip() else None  # LB also sends 200 with an empty body
+        except ValueError:  # since 2026-12-14 LB sometimes answers scripts with a browser-check page
+            print("ListenBrainz sent a web page, not data (bot check); nothing to fetch this run"); return None
 
 
 def mbid(ident):
@@ -57,6 +60,26 @@ if fresh and DAILY:
             rows.append(["Daily Discovery", rec["name"], d["artist"]["name"], (d.get("release") or {}).get("name", ""),
                          rec.get("length") or "", (rec.get("isrcs") or [""])[0]])
 
+# Only songs the listener does not already have (2026-12-15: owned songs in a discovery list are useless to them).
+import re, hashlib as _h, secrets as _s
+def _norm(x):
+    x = re.sub(r"\(.*?\)|\[.*?\]|- .*(remaster|version|edit|mix|live|from).*", "", (x or "").lower())
+    return re.sub(r"[^a-z0-9]", "", x)
+def _sub(ep, **q):
+    salt = _s.token_hex(6); pw = os.environ["NAVIDROME_PASS"]
+    q.update(u=os.environ["NAVIDROME_USER"], t=_h.md5((pw + salt).encode()).hexdigest(), s=salt, v="1.16.1", c="lb-discovery", f="json")
+    return json.load(urllib.request.urlopen("http://localhost:4533/rest/" + ep + "?" + urllib.parse.urlencode(q), timeout=60))["subsonic-response"]
+owned, off = set(), 0
+while True:
+    got = _sub("search3", query='""', songCount=500, songOffset=off, artistCount=0, albumCount=0).get("searchResult3", {}).get("song", [])
+    owned |= {(_norm(x["artist"]), _norm(x["title"])) for x in got}
+    if len(got) < 500: break
+    off += 500
+before = len(rows)
+rows = [r for r in rows if (_norm(r[2]), _norm(r[1])) not in owned
+        and not any(a == _norm(r[1]) and _norm(r[2]).startswith(o[:6]) for o, a in owned)]
+print(f"skipped {before - len(rows)} songs already in the library")
+
 stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%FT%TZ")
 if not rows:
     print(f"{stamp} ListenBrainz has no Weekly Exploration or recommendations for {USER} yet; nothing sent.")
@@ -70,6 +93,12 @@ w.writerows(rows)
 if os.environ.get("DRY_RUN"):
     sys.stdout.buffer.write(buf.getvalue().encode())
     sys.exit(0)
+
+# 2026-12-15: streamed, not downloaded. Octo's "Discover Weekly" radio station reads this file through
+# lastfm-shim (tag sm-weekly), so the songs play like search results; a heart keeps one.
+json.dump([{"artist": r[2], "title": r[1]} for r in rows], open("C:/ServerData/Octo/sound-match/discover-weekly.json", "w", encoding="utf-8"))
+print(f"{stamp} SUMMARY sent={len(rows)} to the Discover Weekly station (streamed)")
+sys.exit(0)
 
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
