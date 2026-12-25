@@ -192,7 +192,7 @@ as failed. Mount Watchdog also flags any run-job job that has gone stale.
 |---|---|---|
 | Offline Playlists (run-job) | every 2 min | Keeps the Navidrome playlist "Everything" equal to the library; the phone's Octo app keeps it downloaded. |
 | Mount Watchdog | every 3 min + at boot | Confirms the media disk is really mounted, repairs it, and flags stale jobs. |
-| Rolling Window (run-job) | every 20 min + at boot | Keeps the watched/unwatched library window in shape. |
+| Rolling Window (run-job) | every 20 min + at boot | Keeps the watched/unwatched library window in shape. Episodes and movies marked watched go to a 14-day recycle bin (movies after an hour's grace, never while playing). |
 | Music Dupe Guard (run-job) | hourly | Moves Octo downloads that duplicate songs already owned to .octo-trash. |
 | Sound Match | hourly | Tests unheard songs by how they sound against the library and hands the matches to Octo. |
 | Shrink Library (run-job) | daily 01:30 | GPU re-encodes large H.264 files to HEVC (12 a night, 30 min limit per file, skip list for hangs). |
@@ -203,8 +203,8 @@ as failed. Mount Watchdog also flags any run-job job that has gone stale.
 | Photo Autosort | every 15 min | Sorts new pictures in the sync folder by source, then files every album-less Immich asset (screenshot/WhatsApp rules, then CLIP smart-search ranking) and retries ones parked in Camera. |
 | Weekly Audit (run-job) | daily 05:00 | Full read-only health audit (`server-audit-report.txt`); daily since 2026-12-05. |
 | Orphan Cleanup (run-job) | Sun 05:30 | Removes leftovers from removed downloads. |
-| Boot Check | at logon (+10 min) | Runs the full audit after a reboot and copies the result to Sync (viewable at :8095). |
-| Keep Awake | at logon (runs continuously) | Stops Modern Standby from sleeping the server. |
+| Boot Check | at logon (+10 min) | Runs the full audit after a reboot and copies the result to Sync/Documents (viewable at :8095). |
+| Keep Awake | at boot + at logon (runs continuously) | Stops Modern Standby from sleeping the server. |
 | Power Shed | at logon + on power events | Sheds load (stops encodes) on battery. |
 | UDP Exhaustion Snapshot | on Tcpip event 4266 | Records which process ran the host out of UDP ports. |
 
