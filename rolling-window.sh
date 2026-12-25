@@ -155,8 +155,8 @@ REFRESH_JELLYFIN="${RW_REFRESH_JELLYFIN:-true}"
 WATCHED_BY_ANY_USER=true                # any user counts as watched
 
 # Library scoping. Only series whose Sonarr rootFolderPath matches one of these
-# are touched. Movies are structurally out of scope: this script only ever
-# talks to Sonarr, never Radarr.
+# are touched. Watched movies are handled by scripts/movie-cleanup.py, called at
+# the end of this script (2026-12-25).
 ALLOWED_ROOTS="/data/library/tv /data/library/anime"
 
 LOG_FILE="${RW_LOG_FILE:-/c/ServerData/Stacks/rolling-window.log}"
@@ -268,7 +268,7 @@ fi
 # itself off at the one moment it is needed. It also contradicted require_int
 # forty lines above, which exists precisely to refuse to degrade into a silent
 # no-op. An unreadable disk is now treated as a breached floor.
-FREE_GB=$(df -P /d 2>/dev/null | awk 'NR==2 {print int($4/1048576)}')
+FREE_GB=$(df -P /e 2>/dev/null | awk 'NR==2 {print int($4/1048576)}')
 MIN_FREE_GB="${RW_MIN_FREE_GB:-40}"
 # The floor is a designed, self-recovering state, not a fault: watched-file
 # deletion keeps running and reclaims space as episodes are viewed. Marking the
@@ -280,18 +280,18 @@ MIN_FREE_GB="${RW_MIN_FREE_GB:-40}"
 FAIL_ON_DISK_FLOOR="${RW_FAIL_ON_DISK_FLOOR:-false}"
 if [ -z "$FREE_GB" ]; then
   SEARCH_MISSING=false
-  log "DISK FLOOR    could not read free space on D: (df returned nothing) — searches DISABLED this run."
-  log "              Failing closed on purpose: an unmeasurable disk is treated as a full one. If D: has"
+  log "DISK FLOOR    could not read free space on E: (df returned nothing) — searches DISABLED this run."
+  log "              Failing closed on purpose: an unmeasurable disk is treated as a full one. If E: has"
   log "              dropped off the host, mount-watchdog.ps1 is the thing that repairs it."
   [ "$FAIL_ON_DISK_FLOOR" = "true" ] && EXIT_CODE=1
 elif [ "$FREE_GB" -lt "$MIN_FREE_GB" ]; then
   SEARCH_MISSING=false
-  log "DISK FLOOR    only ${FREE_GB}G free on D: (floor ${MIN_FREE_GB}G) — searches DISABLED this run."
+  log "DISK FLOOR    only ${FREE_GB}G free on E: (floor ${MIN_FREE_GB}G) — searches DISABLED this run."
   log "              Watched-file deletion and download cancellation still run, so this recovers on its own"
   log "              as episodes are watched. Raise RW_MIN_FREE_GB only if you know what is filling the disk."
   [ "$FAIL_ON_DISK_FLOOR" = "true" ] && EXIT_CODE=1
 else
-  log "disk          ${FREE_GB}G free on D: (floor ${MIN_FREE_GB}G)"
+  log "disk          ${FREE_GB}G free on E: (floor ${MIN_FREE_GB}G)"
 fi
 
 # ---- 1. Map Jellyfin series to Sonarr series -------------------------------
@@ -325,15 +325,19 @@ resolve_jf_series() {
 
 # ---- 1b. Collect confirmed-watched episodes, keyed by Jellyfin series id ----
 WATCHED_FILE=$(mktemp)   # lines: jfSeriesId|Season|Episode|User
+# A tick can land while the episode is still on screen. Anything
+# playing right now is not "finished" yet (2026-12-25).
+PLAYING=$(jf "/Sessions" | jq_c -r '[.[] | .NowPlayingItem.Id // empty] | join(" ")')
 USER_COUNT=0
 
 for uid in $(jf "/Users" | jq_c -r '.[].Id'); do
   uname=$(jf "/Users/$uid" | jq_c -r '.Name')
   USER_COUNT=$((USER_COUNT+1))
   jf "/Items?userId=$uid&Recursive=true&IncludeItemTypes=Episode&Fields=UserData,ParentIndexNumber,IndexNumber,SeriesId&EnableTotalRecordCount=false" \
-    | jq_c -r --arg u "$uname" '
+    | jq_c -r --arg u "$uname" --arg playing "$PLAYING" '
         .Items[]?
         | select(.UserData.Played == true)
+        | select(.Id as $id | ($playing | split(" ") | index($id)) == null)
         | select(.ParentIndexNumber != null and .IndexNumber != null)
         | "\(.SeriesId)|\(.ParentIndexNumber)|\(.IndexNumber)|\($u)"' >> "$WATCHED_FILE" 2>/dev/null
 done
@@ -1275,6 +1279,14 @@ if [ "$TOTAL_STUCK" -gt 0 ]; then
 fi
 
 log "Watch ledger: added $LEDGER_ADDED new confirmations this run"
+
+# ---- Watched movies ---------------------------------------------------------
+if [ "$DELETE_WATCHED" = "true" ]; then
+  MOVIE_OUT=$(RW_DRY_RUN="$DRY_RUN" JELLYFIN_KEY="$JELLYFIN_KEY" /c/ServerData/Stacks/scripts/run-py.sh /c/ServerData/Stacks/scripts/movie-cleanup.py 2>&1) \
+    || { EXIT_CODE=1; log "MOVIE CLEANUP FAILED"; }
+  while IFS= read -r line; do log "${line%$'\r'}"; done <<< "$MOVIE_OUT"
+  case "$MOVIE_OUT" in *"MOVIE DELETED"*) [ "$REFRESH_JELLYFIN" = "true" ] && jf_post "/Library/Refresh" >/dev/null ;; esac
+fi
 log "SUMMARY  window=$TOTAL_KEEP  unmonitored=$TOTAL_UNMON  dormant=$TOTAL_DORMANT  deleted=$TOTAL_DEL  cancelled-downloads=$TOTAL_CANCEL  pack-safe-skips=$TOTAL_PACKSAFE  dub-kept=$TOTAL_DUBKEEP  dub-grabbed=$TOTAL_DUBGRAB  dropped-files=$TOTAL_DROP  unimportable-cleared=$TOTAL_UNIMPORTABLE  searched=$SEARCH_COUNT  STUCK=$TOTAL_STUCK  request-gaps=$TOTAL_GAP  skipped-ambiguous=$SKIPPED"
 if [ "$DRY_RUN" = "true" ]; then
   log "DRY_RUN=true — nothing was changed or deleted. Report only."
