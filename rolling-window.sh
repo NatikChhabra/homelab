@@ -1287,6 +1287,20 @@ if [ "$DELETE_WATCHED" = "true" ]; then
   while IFS= read -r line; do log "${line%$'\r'}"; done <<< "$MOVIE_OUT"
   case "$MOVIE_OUT" in *"MOVIE DELETED"*) [ "$REFRESH_JELLYFIN" = "true" ] && jf_post "/Library/Refresh" >/dev/null ;; esac
 fi
+# ---- Recycle bin: 14 days from when an item ARRIVED --------------------------
+# Sonarr/Radarr prune by the file's own date and cannot reset a moved folder's date on
+# this mount, so a deleted show was erased after a day (2026-12-26). Their pruning is off
+# (recycleBinCleanupDays=0); this uses the change time, which a move does update. A moved
+# folder's files keep their old change time, so the top-level entry must be old as well.
+prune_bin() {   # $1 = bin, $2 = minutes to keep
+  [ -d "$1" ] || return 0
+  find "$1" -mindepth 1 -maxdepth 1 -cmin "+$2" -print0 | while IFS= read -r -d '' e; do
+    find "$e" -type f -cmin "+$2" -print -delete
+    find "$e" -depth -type d -empty -delete
+  done
+}
+[ "$DRY_RUN" = "true" ] || prune_bin /e/Media/recyclebin 20160 | while IFS= read -r f; do log "BIN EXPIRED   $f"; done
+
 log "SUMMARY  window=$TOTAL_KEEP  unmonitored=$TOTAL_UNMON  dormant=$TOTAL_DORMANT  deleted=$TOTAL_DEL  cancelled-downloads=$TOTAL_CANCEL  pack-safe-skips=$TOTAL_PACKSAFE  dub-kept=$TOTAL_DUBKEEP  dub-grabbed=$TOTAL_DUBGRAB  dropped-files=$TOTAL_DROP  unimportable-cleared=$TOTAL_UNIMPORTABLE  searched=$SEARCH_COUNT  STUCK=$TOTAL_STUCK  request-gaps=$TOTAL_GAP  skipped-ambiguous=$SKIPPED"
 if [ "$DRY_RUN" = "true" ]; then
   log "DRY_RUN=true — nothing was changed or deleted. Report only."
