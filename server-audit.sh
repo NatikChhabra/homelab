@@ -666,13 +666,13 @@ dang=$(docker images -f dangling=true -q 2>/dev/null | grep -vxF -f <(printf '%s
 exited=$(docker ps -aq -f status=exited 2>/dev/null | grep -c . || true)
 [ "${exited:-0}" -gt 0 ] && warn "$exited exited container(s) left behind" || ok "no exited containers"
 
-# The recycle bin is a safety net, not storage. It self-prunes at 14 days, but
+# The recycle bin is a safety net, not storage. Rolling Window prunes it at 14 days, but
 # if it ever grows large that is worth knowing before the disk fills.
 rb=$(docker exec sonarr sh -c "du -sm /data/recyclebin 2>/dev/null | cut -f1" 2>/dev/null)
 if [ "${rb:-0}" -gt 51200 ]; then
   warn "recycle bin is $((rb/1024))G - unusually large"
 else
-  ok "recycle bin ${rb:-0}MB (auto-pruned after 14 days)"
+  ok "recycle bin ${rb:-0}MB (pruned by the rolling window job after 14 days)"
 fi
 
 # Credentials must not be sitting in the scripts, which the nightly backup
